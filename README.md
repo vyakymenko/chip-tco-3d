@@ -2,7 +2,7 @@
 
 A first-order simulator that scores a whole compute-chip architecture by its three-year cost of ownership, and two searches over it. In one search Claude proposes designs. The other uses random mutations.
 
-It accompanies the paper *Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership* by Valentyn Yakymenko (December 2026, preprint to follow).
+It accompanies the paper *Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership* by Valentyn Yakymenko, December 2026: [PDF](paper/main.pdf), [LaTeX source](paper/main.tex).
 
 ## What it found
 

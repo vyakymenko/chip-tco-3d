@@ -1,0 +1,585 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+\title{Whole-Architecture Search for a Continual-Learning Accelerator:\\
+Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership}
+\author{Valentyn Yakymenko\\
+Independent researcher, Kyiv, Ukraine\\
+\url{https://github.com/vyakymenko/chip-tco-3d}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We search over whole accelerator architectures, not over one parameter at a time. A design fixes the
+shape family (flat, square stack, disc stack, sphere, torus, folded sheet), the number of dies, how many dies are
+bonded into one block, die thickness, the coolant gaps between blocks and their coolant, memory placement, the
+share of analog in-memory compute, the vertical bond pitch, long ``express'' links and the supply voltage.
+Every design must serve the same workload: a continual-learning workload with about 1\,GB of weights at
+$3\times10^{16}$ operations per second. A transparent analytical simulator scores the three-year cost of
+ownership (energy plus silicon divided by yield) under limits on heat, vertical links, yield, model quality and
+volume. Three searchers explore the space: random mutation (2,000 designs), hill climbing within each shape family
+(24,000 evaluations), and a language model that reads the simulator's description and proposes designs
+(40 proposals). The best design is a stack of 19 round dies, each thinned to 30\,\textmu m, bonded in blocks of
+7, 7 and 5, with two 0.25\,mm gaps of boiling dielectric coolant between the blocks, SRAM beside the
+multiply-accumulate units, all-digital logic at 0.62\,V and a coarse 50\,\textmu m bond pitch. It costs
+44.8 thousand dollars over three years, against 58.8 for a wafer-scale flat design at 0.8\,V and 50.9 for the best
+flat design at any voltage. Compact stacks with coolant gaps win under all six parameter settings we tried,
+by 11--23\% over the best flat design. Within compact stacks the outline (square, disc or sphere) changes the cost
+by less than 2\% in five of the six settings. Torus and folded shapes lose everywhere. Analog in-memory compute does not pay at low voltage, and
+dense bonding is not needed when traffic is local. The searchers also found three holes in the simulator, which we
+describe with their fixes. We state the design space and its variants in full.
+\end{abstract}
+
+\section{Introduction}
+
+Accelerators are usually designed one decision at a time: pick a process and a voltage, then a memory system,
+then a package, then a cooling solution. Each choice limits the next. Three-dimensional integration couples these
+choices more tightly. Stacking dies shortens wires, but it concentrates heat. Coolant between dies removes heat,
+but a coolant gap carries far fewer vertical signals than a bonded face. Lower voltage saves energy per operation,
+but it slows the clock, so the same job needs more silicon, and more silicon in a stack means more bonded
+interfaces and lower yield.
+
+We ask a simple question for one fixed workload: if every one of these decisions is free, which architecture costs
+least over its life? We answer it with a small analytical simulator that is honest about heat, links, yield and
+money, and with three different search methods. We report what wins, how robust the win is to the simulator's
+uncertain constants, and where the searchers broke the simulator.
+
+Our contributions are:
+\begin{itemize}
+\item A whole-architecture design space and a cost-of-ownership simulator in which shape, stacking, cooling,
+memory, analog compute, links and voltage all trade against each other (Sections~\ref{sec:space}--\ref{sec:sim}).
+\item A search with three methods, including a language model in the loop, that converges on thin-die stacks with
+two-phase coolant gaps at near-threshold voltage (Sections~\ref{sec:search}--\ref{sec:results}).
+\item A fair per-family comparison under six parameter settings, which shows that compact stacking matters and the
+exact outline does not (Section~\ref{sec:shape}).
+\item Three simulator holes that the searchers exploited, and a lesson for design loops that use search against a
+model (Section~\ref{sec:holes}).
+\item A full statement of the design space and its variants (Section~\ref{sec:variants}).
+\end{itemize}
+
+\section{Related work}\label{sec:related}
+
+\paragraph{Cooling inside a stack.}
+Interlayer cooling with pin-fin cavities between stacked dies was studied at IBM Research Zurich
+\cite{brunschwiler2009}. Its scaling law for heat removal per unit area, which falls with the square of the flow
+length, is the basis of our gap model. IBM also patented a stack with cooling layers between circuit layers and on
+its outer faces \cite{us8363402}, and a channel between stacked chips in which a refrigerant boils
+\cite{us9875953}. A Microsoft application places a boiling-enhanced microfluidic volume with pin fins between each
+pair of dies \cite{us20230338948}. Microchannels etched into the back of stacked dies were shown by
+\cite{sekar2008}. The DARPA ICECool program funded embedded single- and two-phase cooling inside chips and stacks
+\cite{icecool2013}, and two-phase dielectric microgaps about 0.2\,mm tall were studied for embedded cooling of chips and stacks
+\cite{robinson2017,barcohen2018}.
+
+\paragraph{Large, stacked and low-voltage accelerators.}
+Wafer-scale engines keep a whole model's weights in SRAM on one wafer and remove about 20\,kW through one cold plate
+\cite{kundu2025}. IBM NorthPole places memory beside its cores and keeps weights on the chip
+\cite{modha2023,debole2025}. Hybrid-bonded SRAM stacked over logic is in production \cite{wuu2022}, round wafers
+are stacked wafer-on-wafer in Graphcore's Bow processor \cite{bow2022}, and DRAM bonded to accelerators is an active
+topic \cite{li2026}. Near-threshold operation trades clock speed for energy per operation \cite{dreslinski2010}.
+Centip3De ran near-threshold cores in a 3D stack, using low voltage to manage the stack's heat
+\cite{fick2012}; our winner makes the same trade. Analog in-memory compute with phase-change memory reaches a few
+TOPS/W for matrix products \cite{legallo2022}. Many-core neuromorphic chips such as SpiNNaker2 keep traffic local
+\cite{scholze2026}.
+
+\paragraph{Cost-driven and model-driven design search.}
+ASIC Clouds searched accelerator server designs for the lowest total cost of ownership, with thermal models and
+engineering cost \cite{magaki2016,khazraee2017}; our score follows that idea. Learned and search-based methods
+place blocks on chips \cite{mirhoseini2021}. Language models have been used as mutation operators in evolutionary
+program search \cite{romera2024,novikov2025}, and recently to explore hardware design spaces against simulators:
+GPU configurations \cite{zhang2026lumina}, architecture code under area and power budgets
+\cite{kypriotis2026}, and multi-chiplet deep-learning accelerators scored on latency, energy and money, with random
+search and other controls \cite{li2026beacon}. Beacon is the closest to our method. Our design space differs: it
+includes physical stacking, coolant gaps, coolant type, outline and voltage, the model reads the simulator's own
+equations, and we report the simulator errors that the search exposed.
+
+\paragraph{What we do not claim.}
+Each element of the winning design exists in prior work: thin dies bonded in blocks, coolant and boiling coolant
+between stacked dies, cold plates on the outer faces, near-memory SRAM, round wafer stacks and near-threshold voltage
+in a stack. Our results are the joint choice under one cost model, its robustness across parameter settings, the
+finding that the outline barely matters, and the search behaviour.
+
+\section{Workload and design space}\label{sec:space}
+
+\paragraph{Workload.}
+The workload is continual learning: a small live set of weights keeps learning, while a large store of weights is
+read in place. Its traffic is mostly local. We set it to about 1\,GB of 8-bit weights at $3\times10^{16}$ operations
+per second. Only a small share of operations, $g = 0.001$ (an estimate), sends 8 bits across the chip. About 0.03 bytes
+of weights are fetched per operation, with batch reuse.
+
+\paragraph{Genome.}
+A design is a dictionary of 13 fields (Table~\ref{tab:genome}). The search may set any of them. Fixed rules:
+a flat design has one die; a coolant gap is 0 or at least 0.1\,mm; a block cannot hold more dies than the stack;
+no die is thicker than a 300\,mm wafer (0.775\,mm). Stacked memory dies are 30--50\,\textmu m thick today
+\cite{hbm4}.
+
+\begin{table}[t]
+\centering
+\caption{The genome. Every field is open to every searcher.}\label{tab:genome}
+\small
+\begin{tabular}{>{\raggedright}p{2.6cm}p{4.2cm}p{7.2cm}}
+\toprule
+Field & Range & Meaning \\
+\midrule
+family & flat, stack, cylinder, sphere, torus, folded & Outline of the dies: one square die; square dies; discs; discs
+whose radius follows a sphere; rings; a flat sheet folded into layers \\
+layers & 1--512 & Number of dies \\
+block & 1--16 & Dies bonded face to face between two coolant gaps \\
+t\_si & 0.03--0.775\,mm & Die thickness \\
+gap & 0, or 0.1--2\,mm & Coolant gap between blocks \\
+taper & yes / no & Gaps scaled to disc size (sphere) \\
+coolant & water, dielectric, two-phase & Coolant in the gaps \\
+pitch & 3--50\,\textmu m & Vertical bond pitch at a bonded face \\
+express & 0--0.5 & Share of long-range traffic on straight express links \\
+memory & near, stacked, off-chip & SRAM beside the MACs; DRAM bonded over them; HBM beside the package \\
+cim & 0--1 & Share of the live set on analog in-memory arrays \\
+store & digital, analog & How the store is held \\
+voltage & 0.45--1.0\,V & Supply voltage \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Simulator}\label{sec:sim}
+
+The simulator is about 400 lines of Python. It is deterministic up to a Monte Carlo wire estimate with a fixed seed.
+All constants are listed in Appendix~\ref{app:params} with their sources. Here we give the model.
+
+\paragraph{Silicon for the job.}
+The clock follows the alpha-power law \cite{sakurai1990}, $f(V) \propto (V - V_t)^{\alpha}/V$ with $V_t=0.3$\,V and
+$\alpha=1.3$. Logic throughput per area is $D_0 = 6.5\times10^{13}$ operations per second per cm$^2$ at 0.8\,V, so
+the logic area is
+\begin{equation}
+A_{\text{logic}} = \frac{\text{OPS}}{D_0 \, f(V)/f(0.8)} .
+\end{equation}
+Memory adds $1\,\text{GB}$ divided by its density (SRAM 0.5\,MB/mm$^2$ for a whole chip, bonded DRAM 20\,MB/mm$^2$,
+off-chip none). Analog arrays add their area. A single die adds 5\% spare area for redundancy instead of paying
+bond yield.
+
+\paragraph{Energy per operation.}
+With $c$ the analog share of all operations,
+\begin{align}
+E_{\text{comp}} &= (1-c)\,e_{\text{MAC}}\,(V/0.8)^2 + c\,(e_{\text{analog}} + e_{\text{write}}),\\
+E_{\text{wire}} &= 8g\,\big[(1-x)\,(\bar L\,e_{\text{lat}} + \bar n_b\,e_{\text{bond}} + \bar n_g\,e_{\text{gap}})
+ + x\,(\bar S\,e_{\text{exp}} + e_{\text{end}})\big],\\
+E_{\text{mem}} &= m\,(1-c)\,e_{\text{mem}}\,\big(0.7 + 0.3\,s\big),
+\end{align}
+where $x$ is the express share. $\bar L$, $\bar n_b$, $\bar n_g$ and $\bar S$ are the mean lateral Manhattan
+distance, bonded crossings, gap crossings and straight distance between two random points, sampled by area over all
+dies (60,000 pairs). $m = 0.03$ bytes per operation, $e_{\text{mem}}$ depends on where memory sits, and $s = 0.3$ for
+an analog store, else 1. Leakage is $0.4\,\text{W/cm}^2 \cdot (V/0.8)$ over the logic area.
+The coolant pump adds $\Delta p\,\dot V/0.5$.
+
+\paragraph{Vertical links.}
+At each interface, the demand is $\text{OPS}\cdot 8g\,(1-x)\cdot \phi_i / r / A_i$ signals per mm$^2$, where
+$\phi_i$ is the share of routes that cross interface $i$, $r = 4$\,Gb/s per signal and $A_i$ the smaller face. It
+must not exceed $0.5\times10^6/p^2$ at a bonded face (pitch $p$ in \textmu m; about 14,000 at 6\,\textmu m) or
+100 per mm$^2$ through a coolant gap's pins. Bonded DRAM must sit on a bonded face.
+
+\paragraph{Heat.}
+Without gaps, one cold plate removes at most 50\,W/cm$^2$. With gaps, dies form blocks of $b$ bonded dies (the last
+block may be smaller). Each block sends half of its heat up and half down. An interior gap therefore carries
+$(P_i + P_{i+1})/2$ per unit area, and each end block sends half of its heat into a face cold plate, which is held to
+50\,W/cm$^2$. A pin-fin gap of height $h$ removes, per unit area, at pressure drop $\Delta p = 1$\,bar and coolant
+rise $\Delta T = 20$\,K,
+\begin{equation}
+q_{\max} = \frac{\rho\, c_p\, \Delta T\, \kappa\, h\, \Delta p}{\mu\, L^2}, \qquad
+\kappa = 1.1\times10^{-10}\,\text{m}^2 \cdot (h/100\,\text{\textmu m})^2,
+\end{equation}
+with $L$ the flow length across a die \cite{brunschwiler2009}. For water at $L = 1$\,cm this gives about
+190\,W/cm$^2$, close to the up to 180\,W/cm$^2$ that \cite{brunschwiler2009} reports; at $L = 10$\,cm it gives only
+1.9. Cooled stacks must therefore be narrow. Two-phase flow multiplies $q_{\max}$ by 5, capped at 100\,W/cm$^2$
+(a rough assumption; we test 50 in Section~\ref{sec:shape}). An untapered sphere needs 40\% more, since equal gaps
+starve its large middle discs. The junction rise is conduction through the largest block (stack conductivity
+30\,W/m/K), plus the film between die and coolant (laminar $\text{Nu} = 8.23$, or $h = 2\times10^4$\,W/m$^2$/K for
+two-phase), plus the coolant's own rise (3\,K for two-phase, else 20\,K). It must stay below 55\,K.
+
+\paragraph{Quality, yield and volume.}
+A noise test shows that the live set tolerates analog cells (+0.0005 bits per byte at full analog share) while
+the store does not (+0.12). The limit is +0.01. Stack yield is
+$Y = (0.995 - 0.03/p)^{n_b}\cdot 0.995^{n_g}$, about 0.99 per bonded face at 6\,\textmu m. Volume must stay
+below 20 litres.
+
+\paragraph{Score.}
+The score is the three-year cost of ownership in thousands of dollars:
+\begin{equation}
+\text{score} = \Big(P \cdot 3\,\text{yr} \cdot \$0.10/\text{kWh} + \frac{C_{\text{build}}}{Y}\Big)
+\cdot (1 + 0.005\, k),
+\end{equation}
+where $C_{\text{build}}$ charges \$25 per cm$^2$ of processed die, \$3 per cm$^2$ of bonded face, \$5 per cm$^2$ of
+coolant gap and face plate, \$15 per GB of off-chip memory and \$8 per cm$^2$ of die per unit of express share, and
+$k$ is the number of distinct die shapes. Energy alone would push the voltage to its floor and the silicon without
+limit; the silicon price stops that.
+
+\paragraph{Tests.}
+The simulator has 18 unit tests. A WSE-3-like wafer and IBM's cooled stack must come out within a factor of two of
+their published figures. Designs that must fail include 1-mm dies, 1,000 layers, zero-thickness dies, an analog
+store, a thick stack without gaps, dielectric single-phase coolant in a large sphere and bonded DRAM across a
+gap.
+
+\section{Searchers}\label{sec:search}
+
+All searchers start from the same six seeds: a wafer-scale flat die (the reference), a bonded wafer pair with stacked
+DRAM, an 8-die stack with 0.1\,mm gaps, a flat die with half the live set on analog arrays, a 26-disc sphere with
+1.5\,mm water gaps, and a folded sheet with express links.
+
+\paragraph{Random mutation.} A parent is drawn from the archive, with weight falling with rank and with the number
+of children it already has. One to three fields are mutated at random. 2,000 designs.
+
+\paragraph{Per-family hill climbing.} The family is held fixed. Eight restarts from mutated seeds, each followed by
+500 steps of accept-if-not-worse mutation. 4,000 evaluations per family, 24,000 in all. This answers whether the
+shape matters, since every family gets the same budget.
+
+\paragraph{Language model.} The same parent rule, but a language model (Claude Opus 5.6, effort ``high'') writes the
+child. Its prompt holds the simulator's own description, the genome ranges, all constants, the eight best feasible
+designs with their full score breakdowns, the last infeasible designs with the reasons, and the parent. It replies
+with a rationale of at most 40 words and one genome. 40 proposals. The served model was read from the usage log of
+every call.
+
+\section{Results}\label{sec:results}
+
+\subsection{Convergence}
+
+Figure~\ref{fig:conv} shows the best feasible score against the number of designs evaluated. The language model
+reached 44.79 after 22 proposals and was within 0.001 of it after 6. Random mutation stopped at 46.50 after 2,000
+designs. Hill climbing within families reached 44.83 with 24,000 evaluations. Four of the 40 proposals were
+infeasible and none were malformed. The model's advantage comes from reading the equations: its rationales name the
+dominant energy term and the binding limit, for example ``Seven-layer blocks sit just under the 100\,W/cm$^2$ gap
+limit.'' This is one run with one seed on the final simulator.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{semilogxaxis}[width=0.82\linewidth, height=6cm, xlabel={Designs evaluated}, ylabel={Best score (k\$, 3 years)},
+ xmin=1, xmax=30000, ymin=44, ymax=58, grid=major, grid style={gray!20}, legend pos=north east,
+ legend style={font=\small, draw=none, fill=white, fill opacity=0.9}]
+\addplot[const plot, very thick, color=blue!70!black] coordinates {(1,46.549) (2,44.993) (3,44.9) (4,44.813) (6,44.791) (22,44.79) (40,44.79)};
+\addlegendentry{Language model (40)}
+\addplot[const plot, thick, color=orange!80!black] coordinates {(1,56.843) (11,54.049) (17,49.274) (34,48.347) (55,47.119) (97,47.059) (98,46.991) (118,46.936) (135,46.798) (182,46.755) (196,46.751) (204,46.71) (254,46.507) (258,46.506) (712,46.503) (2000,46.503)};
+\addlegendentry{Random mutation (2,000)}
+\addplot[thick, dashed, color=gray!70!black, domain=24000:30000, samples=2] {44.83};
+\addlegendentry{Hill climbing, best family (24,000)}
+\addplot[only marks, mark=*, mark size=2pt, color=gray!70!black, forget plot] coordinates {(24000,44.83)};
+\addplot[thin, dotted, color=black, domain=1:30000, samples=2, forget plot] {50.85};
+\node[font=\scriptsize, anchor=south west] at (axis cs:1.2,50.85) {best flat design};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{Best feasible score against designs evaluated. Seeds are not counted; the best seed scores 56.84 and the
+wafer-scale reference 58.84.}\label{fig:conv}
+\end{figure}
+
+\subsection{The best design}
+
+The winner (Figure~\ref{fig:winner}) is a stack of 19 round dies, each 30\,\textmu m thick and about 6.6\,cm across,
+bonded in blocks of 7, 7 and 5 dies. Two 0.25\,mm gaps of boiling dielectric coolant sit between the blocks, and
+cold plates sit on both outer faces. SRAM sits beside the MACs, all logic is digital at 0.62\,V, the bond pitch is a
+coarse 50\,\textmu m and there are no express links. Table~\ref{tab:winner} compares it with the reference and with
+the best flat design, which also sends half of its long-range traffic over express links.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\def\w{3.3}
+\fill[gray!35] (-\w-0.2,-0.25) rectangle (\w+0.2,0);
+\node[font=\scriptsize, anchor=west] at (\w+0.35,-0.12) {face cold plate};
+\foreach \i in {0,...,6} { \fill[blue!45!black!70] (-\w,{0.02+\i*0.09}) rectangle (\w,{0.09+\i*0.09}); }
+\node[font=\scriptsize, anchor=west] at (\w+0.35,0.33) {block of 7 bonded dies};
+\fill[cyan!25] (-\w,0.66) rectangle (\w,0.96);
+\node[font=\scriptsize, anchor=west] at (\w+0.35,0.81) {0.25 mm two-phase gap, pin fins};
+\foreach \i in {0,...,6} { \fill[blue!45!black!70] (-\w,{0.98+\i*0.09}) rectangle (\w,{1.05+\i*0.09}); }
+\node[font=\scriptsize, anchor=west] at (\w+0.35,1.29) {block of 7};
+\fill[cyan!25] (-\w,1.62) rectangle (\w,1.92);
+\foreach \i in {0,...,4} { \fill[blue!45!black!70] (-\w,{1.94+\i*0.09}) rectangle (\w,{2.01+\i*0.09}); }
+\node[font=\scriptsize, anchor=west] at (\w+0.35,2.16) {block of 5};
+\fill[gray!35] (-\w-0.2,2.40) rectangle (\w+0.2,2.65);
+\node[font=\scriptsize, anchor=west] at (\w+0.35,2.52) {face cold plate};
+\draw[<->] (-\w,-0.55) -- (\w,-0.55) node[midway, below, font=\scriptsize] {about 66 mm};
+\end{tikzpicture}
+\caption{Cross-section of the winning design, not to scale vertically. Each die is 30\,\textmu m thick; dies in a
+block are hybrid-bonded at 50\,\textmu m pitch; the vertical signals that cross a gap use its pins.}\label{fig:winner}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{The winner against two flat designs. Energies per operation in pJ.}\label{tab:winner}
+\small
+\begin{tabular}{lrrr}
+\toprule
+ & Wafer-scale reference & Best flat & Winner \\
+\midrule
+Voltage (V) & 0.80 & 0.63 & 0.62 \\
+Silicon (cm$^2$) & 506 & 669 & 662 \\
+Compute & 0.360 & 0.226 & 0.215 \\
+Wires & 0.192 & 0.139 & 0.053 \\
+Memory & 0.024 & 0.024 & 0.024 \\
+Total per operation & 0.582 & 0.396 & 0.300 \\
+Power (kW) & 17.5 & 11.9 & 9.0 \\
+Junction rise (K) & 37.3 & 29.0 & 28.6 \\
+Stack yield & 1.00 & 1.00 & 0.905 \\
+Energy, 3 years (k\$) & 45.9 & 31.2 & 23.7 \\
+Silicon / yield (k\$) & 12.6 & 19.4 & 20.9 \\
+\textbf{Score (k\$)} & \textbf{58.84} & \textbf{50.85} & \textbf{44.79} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two moves explain the gain. First, the voltage drops to about 0.62\,V, where the saving in compute energy balances the
+extra silicon that a slower clock needs. Both flat and stacked designs make this move. Second, stacking cuts the mean
+wire from about 17\,cm to about 4\,cm, which cuts wire energy by a factor of 2.6 relative to the best flat design. The
+price is yield (0.905) and gaps. Seven-die blocks are the largest that keep each gap under the two-phase limit, so
+the stack uses as few gaps as heat allows.
+
+\subsection{Does the shape matter?}\label{sec:shape}
+
+Table~\ref{tab:families} gives the best design of each family under equal search budgets and six parameter
+settings. Pessimistic cooling halves the gap permeability, lowers the cold plate limit to 30\,W/cm$^2$ and halves the
+two-phase gain with a 50\,W/cm$^2$ cap.
+
+\begin{table}[t]
+\centering
+\caption{Best score per family (k\$ over 3 years) under equal budgets.}\label{tab:families}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Setting & Flat & Stack & Disc stack & Sphere & Torus & Folded \\
+\midrule
+Base, seed 0 & 50.85 & 44.91 & 44.83 & 44.93 & 48.03 & 50.12 \\
+Base, seed 1 & 50.85 & 44.92 & 44.84 & 45.62 & 48.76 & 50.12 \\
+Pessimistic cooling & 50.85 & 45.62 & 45.52 & 45.41 & 48.71 & 50.77 \\
+Silicon half price, power double & 70.43 & 54.64 & 54.42 & 54.15 & 59.20 & 68.89 \\
+Global traffic $\times$10 & infeasible & 70.27 & 68.13 & 70.43 & 78.14 & 121.59 \\
+Two-phase cap 50\,W/cm$^2$ & 50.85 & 45.44 & 45.33 & 45.41 & 48.71 & 50.14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Compact stacks win in every setting. The best of them beats the best flat design by 11\% at base, 23\% when power is
+dear and silicon cheap, and the flat design cannot meet the heat limit at ten times the global traffic. Between square,
+disc and sphere outlines the spread is below 2\% in five settings, about the spread between search seeds, and
+3\% at ten times the traffic. The torus and the folded
+sheet lose everywhere. A fold shortens no wires, since signals do not cross between folds.
+With the two-phase cap at 50\,W/cm$^2$, the best stack moves to 13 dies in blocks of 3 with four 2\,mm gaps, and still
+wins.
+
+\subsection{Other findings}
+
+\begin{itemize}
+\item \textbf{Analog in-memory compute does not pay at low voltage.} Digital MACs at 0.6\,V cost about 0.22\,pJ,
+against 0.30\,pJ for analog cells including writes from a digital master copy. Analog arrays and express links
+return at ten times the global traffic, where the best square and disc stacks run the live set fully on
+analog arrays and send half of the long-range traffic over express links.
+\item \textbf{Dense bonding is not needed.} Weights sit in SRAM beside the MACs and traffic is local, so a 50\,\textmu m
+pitch carries the vertical links. Coarser pitch yields better, and most winners pick the coarsest pitch allowed.
+\item \textbf{A large sphere is cool because it is large.} A 26-disc sphere drawn by hand carries about
+5,600\,cm$^2$ of silicon, while this job needs 480--660\,cm$^2$. Scaled to the job with 1.5\,mm water gaps, it
+overheats at a 99\,K junction rise.
+\end{itemize}
+
+\section{Holes the searchers found}\label{sec:holes}
+
+Three times, the searchers converged on designs that exploited an error in the simulator. Each was fixed with a test
+that failed before the fix and passed after it, and all results above use the fixed simulator.
+
+\begin{enumerate}
+\item \textbf{Free express links.} Express links cost only volume, so random search pinned them at their ceiling. They
+now cost silicon area in dollars.
+\item \textbf{Thick dies as heat spreaders.} Die thickness had no limit near a wafer's, and under pessimistic cooling
+the per-family search picked 4.4\,mm dies, which spread heat for free. Die thickness is now capped at 0.775\,mm, a 300\,mm wafer. The ranking of
+families did not change.
+\item \textbf{Unequal blocks.} The language model and a blind hill climber, independently, converged on 14 bonded dies,
+one gap and one lone die (score 44.72). The heat model had split power evenly over blocks and never checked the face
+cold plates. The large block in fact sends about 94\,W/cm$^2$ into a face plate, against a 50\,W/cm$^2$ limit. Blocks
+now carry heat in proportion to their dies, and face plates are checked; that design is now infeasible.
+\end{enumerate}
+
+The lesson is practical. Every searcher, blind or not, found a hole, so a design loop needs tests that make known-bad
+designs fail. And when two different searches agree on an odd winner, the judge is the first suspect.
+
+\section{Design space and variants}\label{sec:variants}
+
+For completeness we state the space of designs this study covers, beyond the single winner. A compute stack for
+a fixed workload comprising:
+\begin{itemize}
+\item 2 to 512 thinned logic dies, each 20\,\textmu m to 0.775\,mm thick, with square, round, ring or
+sphere-following outlines, stacked on one axis;
+\item dies grouped into blocks of 2 to 16 dies that are bonded face to face (hybrid bonding or microbumps) at a
+pitch of 3 to 50\,\textmu m, with blocks separated by coolant gaps of 0.1 to 2\,mm containing pin fins or
+microchannels;
+\item block sizes chosen so that the heat flux into each interior gap stays just below that coolant's limit, and end
+blocks sized so that half their heat stays below the face cold plate's limit, which allows end blocks smaller than
+interior ones;
+\item gaps scaled with the local die size (tapered), with coolant fed from the rim or along the axis;
+\item water, dielectric single-phase or boiling dielectric (two-phase) coolant, with cold plates on the outer faces;
+\item weights held in SRAM beside the multiply-accumulate units, in DRAM bonded over them, or in memory beside the
+package, with memory traffic confined to bonded faces and only sparse signals crossing coolant gaps;
+\item all-digital logic at near-threshold supply (0.45--0.7\,V) chosen jointly with die area, yield and cooling to
+minimize lifetime cost, optionally with part of the live set on analog in-memory arrays written rarely from a
+digital master copy;
+\item optional straight express links carrying a share of long-range traffic.
+\end{itemize}
+And a method that selects such a design by evaluating whole architectures with a cost-of-ownership model under heat,
+link, yield, quality and volume limits, using a language model that proposes complete designs from the model's own
+description, its constants, the best designs found so far with their score breakdowns, and recent infeasible designs
+with their reasons; with equal budgets per shape family to test whether shape matters; and with odd designs found by
+independent searches treated as evidence of an error in the model.
+
+\section{Limitations}\label{sec:limits}
+
+\begin{itemize}
+\item Costs, the job size and the global traffic share ($g = 0.001$) are rough. A recorded traffic trace of the
+workload should replace the estimate.
+\item The heat model is one-dimensional, with no flow distribution across or between gaps.
+\item The two-phase capacity (5$\times$ single-phase, capped at 100\,W/cm$^2$) is an assumption, and the winners sit
+on that cap. Lowering it to 50 changes the design but not the ranking.
+\item Thinning dies to 30\,\textmu m and bonding 19 of them is beyond today's production for logic; stacks of more
+than two logic dies are a bet of about five years.
+\item There is one objective. Yield, energy and silicon trade at fixed prices.
+\item The language-model arm is one run with one seed.
+\item Nothing here was built or measured.
+\end{itemize}
+
+\section{Conclusion}
+
+For a continual-learning workload with local traffic, the cheapest architecture over three years is not a flat wafer but a
+compact stack of thin dies, bonded in blocks as large as a coolant gap can cool, at near-threshold voltage with
+memory beside the compute. The exact outline hardly matters; compactness and cooling between blocks do. A language
+model that reads the cost model finds such designs in tens of proposals, and search of every kind finds the model's
+errors, which is as useful.
+
+\section*{Acknowledgments}
+The language model Claude (Anthropic) proposed designs in the search of Section~\ref{sec:search}, as described
+there. It also helped write the simulator and draft this text. The author designed the study, checked the numbers
+and takes full responsibility for the content.
+
+\section*{Code}
+All equations and constants are given in this paper and its appendix, so the results can be reproduced from the text.
+The simulator, both searches, the tests and every archived design are at
+\url{https://github.com/vyakymenko/chip-tco-3d}, under the Apache License 2.0.
+
+\begin{thebibliography}{99}\small\raggedright
+\bibitem{brunschwiler2009} T.~Brunschwiler, B.~Michel, H.~Rothuizen, U.~Kloter, B.~Wunderle, H.~Oppermann and
+H.~Reichl. Interlayer cooling potential in vertically integrated packages. \emph{Microsystem Technologies},
+15(1):57--74, 2009.
+\bibitem{sekar2008} D.~Sekar, C.~King, B.~Dang, T.~Spencer, H.~Thacker, P.~Joseph, M.~Bakir and J.~Meindl. A 3D-IC
+technology with integrated microchannel cooling. In \emph{IEEE International Interconnect Technology Conference},
+2008.
+\bibitem{icecool2013} K.~Matin, A.~Bar-Cohen and J.~J.~Maurer. Modeling and simulation challenges in embedded two
+phase cooling: DARPA's ICECool program. In \emph{ASME InterPACK}, 2015. doi:10.1115/ipack2015-48334.
+\bibitem{kundu2025} Y.~Kundu, M.~Kaur, T.~Wig et al. A comparison of the Cerebras wafer-scale integration technology
+with Nvidia GPU-based systems for artificial intelligence. arXiv:2503.11698, 2025.
+\bibitem{modha2023} D.~S.~Modha et al. Neural inference at the frontier of energy, space, and time. \emph{Science},
+382(6668):329--335, 2023.
+\bibitem{debole2025} M.~V.~DeBole, R.~Appuswamy, N.~McGlohon et al. A scalable NorthPole system with end-to-end
+vertical integration for low-latency and energy-efficient LLM inference. arXiv:2511.15950, 2025.
+\bibitem{wuu2022} J.~Wuu et al. 3D V-Cache: the implementation of a hybrid-bonded 64MB stacked cache for a 7nm x86-64
+CPU. In \emph{IEEE International Solid-State Circuits Conference}, 2022.
+\bibitem{li2026} C.~Li, C.~Xue, Y.~Ren et al. A full-stack performance evaluation infrastructure for 3D-DRAM-based LLM
+accelerators. arXiv:2604.08044, 2026.
+\bibitem{dreslinski2010} R.~G.~Dreslinski, M.~Wieckowski, D.~Blaauw, D.~Sylvester and T.~Mudge. Near-threshold
+computing: reclaiming Moore's law through energy efficient integrated circuits. \emph{Proceedings of the IEEE},
+98(2):253--266, 2010.
+\bibitem{legallo2022} M.~Le~Gallo, R.~Khaddam-Aljameh, M.~Stanisavljevic et al. A 64-core mixed-signal in-memory
+compute chip based on phase-change memory for deep neural network inference. arXiv:2212.02872, 2022.
+\bibitem{scholze2026} S.~Scholze, J.~Partzsch, S.~H\"oppner et al. The SpiNNaker2 chip: a many-core platform for
+flexible and scalable brain-inspired computing. arXiv:2607.24396, 2026.
+\bibitem{us8363402} International Business Machines Corp. Integrated circuit stack. US Patent 8,363,402 B2,
+priority 2007, granted 2013.
+\bibitem{us9875953} International Business Machines Corp. Interlayer chip cooling apparatus. US Patent 9,875,953 B2,
+priority 2014, granted 2018.
+\bibitem{us20230338948} Microsoft Technology Licensing LLC. 3D integrated chips with microfluidic cooling. US Patent
+Application 2023/0338948 A1, priority 2022.
+\bibitem{robinson2017} F.~Robinson and A.~Bar-Cohen. Gravity effects in microgap flow boiling. In \emph{IEEE ITherm},
+2017. NASA NTRS 20170004847.
+\bibitem{barcohen2018} A.~Bar-Cohen, F.~Robinson and D.~Deisenroth. Challenges and opportunities in Gen3 embedded
+cooling with high-quality microgap flow. In \emph{ICEP-IAAC}, 2018. NASA NTRS 20180002547.
+\bibitem{bow2022} Graphcore uses TSMC 3D chip tech to speed AI by 40\%. IEEE Spectrum, 2022.
+\url{https://spectrum.ieee.org/graphcore-ai-processor}
+\bibitem{fick2012} D.~Fick, R.~G.~Dreslinski, B.~Giridhar et al. Centip3De: a 3930\,DMIPS/W configurable
+near-threshold 3D stacked system with 64 ARM Cortex-M3 cores. In \emph{IEEE International Solid-State Circuits
+Conference}, pages 190--192, 2012.
+\bibitem{magaki2016} I.~Magaki, M.~Khazraee, L.~Vega~Gutierrez and M.~B.~Taylor. ASIC Clouds: specializing the
+datacenter. In \emph{International Symposium on Computer Architecture (ISCA)}, 2016.
+\url{https://people.csail.mit.edu/moein/papers/ASIC_Clouds.pdf}
+\bibitem{khazraee2017} M.~Khazraee, L.~Zhang, L.~Vega and M.~B.~Taylor. Moonwalk: NRE optimization in ASIC Clouds. In
+\emph{ASPLOS}, 2017.
+\bibitem{zhang2026lumina} T.~Zhang, R.~Ma, S.~Xu et al. LUMINA: LLM-guided GPU architecture exploration via bottleneck
+analysis. arXiv:2603.05904, 2026.
+\bibitem{kypriotis2026} V.~Kypriotis, A.~Blasberg, A.~Moiras et al. Agentic Architect: an agentic AI framework for
+architecture design exploration and optimization. arXiv:2604.25083, 2026.
+\bibitem{li2026beacon} B.~Li, Z.~Zhu, Q.~Cao et al. Beacon: LLM multi-agent driven hardware design space exploration
+for heterogeneous multi-chiplet deep learning accelerators. arXiv:2608.30932, 2026.
+\bibitem{mirhoseini2021} A.~Mirhoseini et al. A graph placement methodology for fast chip design. \emph{Nature},
+594:207--212, 2021.
+\bibitem{romera2024} B.~Romera-Paredes et al. Mathematical discoveries from program search with large language
+models. \emph{Nature}, 625:468--475, 2024.
+\bibitem{novikov2025} A.~Novikov, N.~V\~u et al. AlphaEvolve: a coding agent for scientific and algorithmic
+discovery. arXiv:2506.13131, 2025.
+\bibitem{sakurai1990} T.~Sakurai and A.~R.~Newton. Alpha-power law MOSFET model and its applications to CMOS inverter
+delay and other formulas. \emph{IEEE Journal of Solid-State Circuits}, 25(2):584--594, 1990.
+\bibitem{hb2024} Hybrid bonding roadmap examined. Tom's Hardware.
+\url{https://www.tomshardware.com/tech-industry/semiconductors/hybrid-bonding-roadmap-examined}
+\bibitem{semianalysis} Scaling the memory wall: the rise and roadmap of HBM. SemiAnalysis.
+\url{https://newsletter.semianalysis.com/p/scaling-the-memory-wall-the-rise-and-roadmap-of-hbm}
+\bibitem{hbm4} HBM4 sticks with microbumps, postponing hybrid bonding. Semiconductor Engineering.
+\url{https://semiengineering.com/hbm4-sticks-with-microbumps-postponing-hybrid-bonding/}
+\bibitem{dmatrix} d-Matrix stacks its AI accelerator directly on custom DRAM. Tom's Hardware.
+\url{https://www.tomshardware.com/tech-industry/semiconductors/d-matrix-stacks-its-ai-accelerator-directly-on-custom-dram-for-100-tbs-per-card}
+\bibitem{ucie} D.~Das~Sharma, G.~Pasdast, Z.~Qian and K.~Aygun. Universal Chiplet Interconnect Express (UCIe): an open
+industry standard for innovations with chiplets at package level. \emph{IEEE Transactions on Components, Packaging
+and Manufacturing Technology}, 12(9):1423--1431, 2022.
+\bibitem{dalorex} M.~Orenes-Vera, E.~Tureci, D.~Wentzlaff and M.~Martonosi. Dalorex: a data-local program execution and
+architecture for memory-bound applications. arXiv:2207.13219, 2022.
+\end{thebibliography}
+
+\appendix
+\section{Constants}\label{app:params}
+
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright}p{6.0cm}>{\raggedright}p{3.9cm}>{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+Constant & Value & Source \\
+\midrule
+Workload & $3\times10^{16}$ op/s, 1\,GB & est. \\
+Logic throughput at 0.8\,V & $6.5\times10^{13}$ op/s/cm$^2$ & Fills about one wafer (est.) \\
+Clock law & $V_t = 0.3$\,V, $\alpha = 1.3$ & \cite{sakurai1990} \\
+Digital 8-bit operation at 0.8\,V & 0.36\,pJ & est. from \cite{scholze2026} \\
+Analog operation; write & 0.25; 0.05\,pJ & est. from \cite{legallo2022} \\
+Analog density & 29,000 weights/mm$^2$ & est. from \cite{legallo2022} \\
+Live share of operations & 0.6 & est. \\
+Global traffic share & 0.001 & est. \\
+Lateral wire & 0.16\,pJ/bit/mm & \cite{dalorex} \\
+Bonded crossing; gap crossing & 0.05; 0.25\,pJ/bit & \cite{ucie}; rough \\
+Express link & 0.05\,pJ/bit/mm + 0.3 per end & rough \\
+Weights fetched per operation & 0.03\,B & batch reuse (est.) \\
+Memory access: SRAM, bonded DRAM, HBM & 0.8, 5.6, 19.2\,pJ/B & \cite{dmatrix,li2026} \\
+Memory density: SRAM (whole chip), DRAM & 0.5, 20\,MB/mm$^2$ & est. from \cite{modha2023,kundu2025}; \cite{dmatrix} \\
+Leakage at 0.8\,V & 0.4\,W/cm$^2$ & rough \\
+Bond pitch rule & $0.5\times10^6/p^2$ signals/mm$^2$ & \cite{hb2024} \\
+Gap pins & 100 signals/mm$^2$ & \cite{brunschwiler2009} \\
+Gap permeability at 100\,\textmu m & $1.1\times10^{-10}$\,m$^2$ & \cite{brunschwiler2009} \\
+Pressure drop; coolant rise & 1\,bar; 20\,K & assumed \\
+Two-phase gain; cap & 5$\times$; 100\,W/cm$^2$ & rough \\
+Cold plate & 50\,W/cm$^2$ & est. from \cite{kundu2025} \\
+Junction rise limit & 55\,K & assumed \\
+Bond yield & $0.995 - 0.03/p$ per face & \cite{semianalysis} (range guessed) \\
+Gap yield & 0.995 & rough \\
+Energy price; life & \$0.10/kWh; 3 years & assumed \\
+Processed die & \$25/cm$^2$ & 5\,nm wafer about \$17k (rough) \\
+Bonded face; gap; express & \$3; \$5; \$8 per cm$^2$ & rough \\
+Off-chip memory & \$15/GB & rough \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
