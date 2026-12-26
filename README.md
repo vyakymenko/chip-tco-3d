@@ -1,10 +1,10 @@
 # chip-tco-3d
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25650581.svg)](https://doi.org/10.5281/zenodo.25650581)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25650580.svg)](https://doi.org/10.5281/zenodo.25650580)
 
 A first-order simulator that scores a whole compute-chip architecture by its three-year cost of ownership, and two searches over it. In one search Claude proposes designs. The other uses random mutations.
 
-It accompanies the paper *Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership* by Valentyn Yakymenko, December 2026. It is published on Zenodo, [doi:10.5281/zenodo.25650581](https://doi.org/10.5281/zenodo.25650581), under CC BY 4.0. Copies are here: [PDF](paper/main.pdf), [LaTeX source](paper/main.tex).
+It accompanies the paper *Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership* by Valentyn Yakymenko, December 2026. It is published on Zenodo, [doi:10.5281/zenodo.25650580](https://doi.org/10.5281/zenodo.25650580) (all versions; version 2 is [10.5281/zenodo.25653810](https://doi.org/10.5281/zenodo.25653810)), under CC BY 4.0. Copies are here: [PDF](paper/main.pdf), [LaTeX source](paper/main.tex).
 
 ## What it found
 
@@ -57,8 +57,8 @@ This is a first-order analytical model, not a field solver or a validated design
   title     = {Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.25650581},
-  url       = {https://doi.org/10.5281/zenodo.25650581}
+  doi       = {10.5281/zenodo.25650580},
+  url       = {https://doi.org/10.5281/zenodo.25650580}
 }
 ```
 
