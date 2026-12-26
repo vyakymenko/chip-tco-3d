@@ -35,8 +35,8 @@ volume. Three searchers explore the space: random mutation (2,000 designs), hill
 7, 7 and 5, with two 0.25\,mm gaps of boiling dielectric coolant between the blocks, SRAM beside the
 multiply-accumulate units, all-digital logic at 0.62\,V and a coarse 50\,\textmu m bond pitch. It costs
 44.8 thousand dollars over three years, against 58.8 for a wafer-scale flat design at 0.8\,V and 50.9 for the best
-flat design at any voltage. Compact stacks with coolant gaps win under all six parameter settings we tried,
-by 11--23\% over the best flat design. Within compact stacks the outline (square, disc or sphere) changes the cost
+flat design at any voltage. Compact stacks with coolant gaps win under all six parameter settings we tried:
+by 10.7--23.1\% over the best flat design in five, and in the sixth no flat design meets the heat limit. Within compact stacks the outline (square, disc or sphere) changes the cost
 by less than 2\% in five of the six settings. Torus and folded shapes lose everywhere. Analog in-memory compute does not pay at low voltage, and
 dense bonding is not needed when traffic is local. The searchers also found three holes in the simulator, which we
 describe with their fixes. We state the design space and its variants in full.
@@ -363,10 +363,10 @@ Two-phase cap 50\,W/cm$^2$ & 50.85 & 45.44 & 45.33 & 45.41 & 48.71 & 50.14 \\
 \end{tabular}
 \end{table}
 
-Compact stacks win in every setting. The best of them beats the best flat design by 11\% at base, 23\% when power is
-dear and silicon cheap, and the flat design cannot meet the heat limit at ten times the global traffic. Between square,
+Compact stacks win in every setting. The best of them beats the best flat design by 11.8\% at base, by 10.7\% with
+pessimistic cooling and by 23.1\% when power is dear and silicon cheap, and the flat design cannot meet the heat limit at ten times the global traffic. Between square,
 disc and sphere outlines the spread is below 2\% in five settings, about the spread between search seeds, and
-3\% at ten times the traffic. The torus and the folded
+3.4\% at ten times the traffic. The torus and the folded
 sheet lose everywhere. A fold shortens no wires, since signals do not cross between folds.
 With the two-phase cap at 50\,W/cm$^2$, the best stack moves to 13 dies in blocks of 3 with four 2\,mm gaps, and still
 wins.
