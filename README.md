@@ -1,14 +1,16 @@
 # chip-tco-3d
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25650581.svg)](https://doi.org/10.5281/zenodo.25650581)
+
 A first-order simulator that scores a whole compute-chip architecture by its three-year cost of ownership, and two searches over it. In one search Claude proposes designs. The other uses random mutations.
 
-It accompanies the paper *Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership* by Valentyn Yakymenko, December 2026: [PDF](paper/main.pdf), [LaTeX source](paper/main.tex).
+It accompanies the paper *Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership* by Valentyn Yakymenko, December 2026. It is published on Zenodo, [doi:10.5281/zenodo.25650581](https://doi.org/10.5281/zenodo.25650581), under CC BY 4.0. Copies are here: [PDF](paper/main.pdf), [LaTeX source](paper/main.tex).
 
 ## What it found
 
-- The cheapest design is a stack of 19 dies, each 30 µm thick, bonded in blocks of 7. Gaps of 0.25 mm with boiling dielectric coolant sit between the blocks. SRAM sits beside the logic, vertical links use a coarse 50 µm pitch, and the supply is 0.62 V. Its outline is a cylinder.
+- The cheapest design is a stack of 19 dies, each 30 µm thick, bonded in blocks of 7, 7 and 5. Gaps of 0.25 mm with boiling dielectric coolant sit between the blocks. SRAM sits beside the logic, vertical links use a coarse 50 µm pitch, and the supply is 0.62 V. Its outline is a cylinder.
 - It costs 44.8 k$ over three years for the fixed workload: 23.7 k$ of energy plus 20.9 k$ of silicon. The best flat design costs 50.9 k$, and a WSE-3-like flat wafer costs 58.8 k$.
-- The outline barely matters. The best stack, cylinder and sphere are within 2% of each other in five of six parameter settings, and about 3% at ten times the long-range traffic. Thin dies, coolant gaps between blocks and low voltage matter much more.
+- The outline barely matters. The best stack, cylinder and sphere are within 2% of each other in five of six parameter settings, and 3.4% at ten times the long-range traffic. Thin dies, coolant gaps between blocks and low voltage matter much more.
 - Claude reached 44.79 k$ in 40 proposals (4 were infeasible). 2,000 random mutations reached 46.50 k$.
 - Along the way the searches found holes in earlier versions of the simulator. The paper describes them.
 
@@ -46,6 +48,19 @@ Every score in `data/` reproduces exactly with this code. The docstrings were re
 
 This is a first-order analytical model, not a field solver or a validated design tool. Many constants are rough estimates and are marked so in `sim.py`. The heat model is one-dimensional. Treat a result as a direction to study, not as a design to build. A qualified engineer should check any design before anyone builds it.
 
+## Cite
+
+```bibtex
+@misc{yakymenko2026chiptco3d,
+  author    = {Yakymenko, Valentyn},
+  title     = {Whole-Architecture Search for a Continual-Learning Accelerator: Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownership},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25650581},
+  url       = {https://doi.org/10.5281/zenodo.25650581}
+}
+```
+
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+The code and data are under the Apache License 2.0. See [LICENSE](LICENSE). The paper in `paper/` is also published under CC BY 4.0.
