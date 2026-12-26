@@ -10,7 +10,8 @@ It accompanies the paper *Whole-Architecture Search for a Continual-Learning Acc
 
 - The cheapest design is a stack of 19 dies, each 30 µm thick, bonded in blocks of 7, 7 and 5. Gaps of 0.25 mm with boiling dielectric coolant sit between the blocks. SRAM sits beside the logic, vertical links use a coarse 50 µm pitch, and the supply is 0.62 V. Its outline is a cylinder.
 - It costs 44.8 k$ over three years for the fixed workload: 23.7 k$ of energy plus 20.9 k$ of silicon. The best flat design costs 50.9 k$, and a WSE-3-like flat wafer costs 58.8 k$.
-- The outline barely matters. The best stack, cylinder and sphere are within 2% of each other in five of six parameter settings, and 3.4% at ten times the long-range traffic. Thin dies, coolant gaps between blocks and low voltage matter much more.
+- **The stack wins only when enough traffic crosses the chip.** These numbers assume that 0.1% of operations send data across the chip (g = 0.001, an estimate). The stack's lead comes from long-range wires. It is 4.4% at g = 0.0003 and 0.8% at g = 0.0001, and with no cross-chip traffic the best flat design is 0.8% cheaper. So stacks win when more than about one operation in 10,000 crosses the chip.
+- The outline barely matters. The best stack, cylinder and sphere are within 2% of each other in eight of nine parameter settings, and 3.4% at ten times the long-range traffic. Thin dies, coolant gaps between blocks and low voltage matter much more.
 - Claude reached 44.79 k$ in 40 proposals (4 were infeasible). 2,000 random mutations reached 46.50 k$.
 - Along the way the searches found holes in earlier versions of the simulator. The paper describes them.
 
@@ -40,7 +41,7 @@ The `llm` arm calls the [Claude Code](https://code.claude.com) CLI (`claude -p`)
 | `tests/test_sim.py` | 18 tests: a WSE-3-like wafer and IBM's cooled stack must land within 2x of published figures, and impossible designs must fail. |
 | `data/llm_archive.jsonl` | The run in the paper: 6 seed designs and 40 designs proposed by Claude Opus 5.6 at high effort, each with its rationale and full result. |
 | `data/random_archive.jsonl` | 2,000 random mutations from the same seeds. |
-| `data/families/*.jsonl` | The best design for each outline in six settings: default constants (seeds 0 and 1), cheaper silicon with dearer energy, pessimistic cooling, a 50 W/cm² boiling limit, and ten times the long-range traffic. No flat design was feasible at ten times the traffic. |
+| `data/families/*.jsonl` | The best design for each outline in nine settings: default constants (seeds 0 and 1), cheaper silicon with dearer energy, pessimistic cooling, a 50 W/cm² boiling limit, and the long-range traffic at ten, 0.3 and 0.1 times its default or none. No flat design was feasible at ten times the traffic. |
 
 Every score in `data/` reproduces exactly with this code. The docstrings were reworded for this release. The equations and constants did not change.
 

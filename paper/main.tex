@@ -16,7 +16,7 @@ Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownershi
 \author{Valentyn Yakymenko\\
 Independent researcher, Kyiv, Ukraine\\
 \url{https://github.com/vyakymenko/chip-tco-3d}}
-\date{December 2026}
+\date{December 2026, version 2}
 
 \begin{document}
 \maketitle
@@ -35,9 +35,13 @@ volume. Three searchers explore the space: random mutation (2,000 designs), hill
 7, 7 and 5, with two 0.25\,mm gaps of boiling dielectric coolant between the blocks, SRAM beside the
 multiply-accumulate units, all-digital logic at 0.62\,V and a coarse 50\,\textmu m bond pitch. It costs
 44.8 thousand dollars over three years, against 58.8 for a wafer-scale flat design at 0.8\,V and 50.9 for the best
-flat design at any voltage. Compact stacks with coolant gaps win under all six parameter settings we tried:
-by 10.7--23.1\% over the best flat design in five, and in the sixth no flat design meets the heat limit. Within compact stacks the outline (square, disc or sphere) changes the cost
-by less than 2\% in five of the six settings. Torus and folded shapes lose everywhere. Analog in-memory compute does not pay at low voltage, and
+flat design at any voltage. At our estimate that 0.1\% of operations send data across the chip ($g = 0.001$),
+compact stacks with coolant gaps win under all six parameter settings we tried:
+by 10.7--23.1\% over the best flat design in five, and in the sixth no flat design meets the heat limit. Their lead
+comes from long-range wires and depends on $g$. It falls to 0.8\% at $g = 0.0001$, and with no cross-chip traffic
+the best flat design is 0.8\% cheaper. Stacks win when more than about one operation in 10,000 crosses the chip.
+Within compact stacks the outline (square, disc or sphere) changes the cost
+by less than 2\% in every setting we tried except ten times the global traffic. Torus and folded shapes lose everywhere. Analog in-memory compute does not pay at low voltage, and
 dense bonding is not needed when traffic is local. The searchers also found three holes in the simulator, which we
 describe with their fixes. We state the design space and its variants in full.
 \end{abstract}
@@ -62,8 +66,8 @@ Our contributions are:
 memory, analog compute, links and voltage all trade against each other (Sections~\ref{sec:space}--\ref{sec:sim}).
 \item A search with three methods, including a language model in the loop, that converges on thin-die stacks with
 two-phase coolant gaps at near-threshold voltage (Sections~\ref{sec:search}--\ref{sec:results}).
-\item A fair per-family comparison under six parameter settings, which shows that compact stacking matters and the
-exact outline does not (Section~\ref{sec:shape}).
+\item A fair per-family comparison under nine parameter settings, which shows that compact stacking matters when
+enough traffic crosses the chip, and that the exact outline does not (Section~\ref{sec:shape}).
 \item Three simulator holes that the searchers exploited, and a lesson for design loops that use search against a
 model (Section~\ref{sec:holes}).
 \item A full statement of the design space and its variants (Section~\ref{sec:variants}).
@@ -341,8 +345,8 @@ the stack uses as few gaps as heat allows.
 
 \subsection{Does the shape matter?}\label{sec:shape}
 
-Table~\ref{tab:families} gives the best design of each family under equal search budgets and six parameter
-settings. Pessimistic cooling halves the gap permeability, lowers the cold plate limit to 30\,W/cm$^2$ and halves the
+Table~\ref{tab:families} gives the best design of each family under equal search budgets and nine parameter
+settings. Four of them scale the global traffic share $g = 0.001$ by 10, 0.3 and 0.1, or set it to zero. Pessimistic cooling halves the gap permeability, lowers the cold plate limit to 30\,W/cm$^2$ and halves the
 two-phase gain with a 50\,W/cm$^2$ cap.
 
 \begin{table}[t]
@@ -358,14 +362,21 @@ Base, seed 1 & 50.85 & 44.92 & 44.84 & 45.62 & 48.76 & 50.12 \\
 Pessimistic cooling & 50.85 & 45.62 & 45.52 & 45.41 & 48.71 & 50.77 \\
 Silicon half price, power double & 70.43 & 54.64 & 54.42 & 54.15 & 59.20 & 68.89 \\
 Global traffic $\times$10 & infeasible & 70.27 & 68.13 & 70.43 & 78.14 & 121.59 \\
+Global traffic $\times$0.3 & 42.22 & 40.45 & 40.39 & 40.37 & 44.28 & 42.36 \\
+Global traffic $\times$0.1 & 38.56 & 38.28 & 38.24 & 38.24 & 42.80 & 38.80 \\
+No global traffic & 36.71 & 37.00 & 37.00 & 37.00 & 38.30 & 37.00 \\
 Two-phase cap 50\,W/cm$^2$ & 50.85 & 45.44 & 45.33 & 45.41 & 48.71 & 50.14 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Compact stacks win in every setting. The best of them beats the best flat design by 11.8\% at base, by 10.7\% with
-pessimistic cooling and by 23.1\% when power is dear and silicon cheap, and the flat design cannot meet the heat limit at ten times the global traffic. Between square,
-disc and sphere outlines the spread is below 2\% in five settings, about the spread between search seeds, and
+Compact stacks win in eight of the nine settings. The best of them beats the best flat design by 11.8\% at base, by 10.7\% with
+pessimistic cooling and by 23.1\% when power is dear and silicon cheap, and the flat design cannot meet the heat limit at ten times the global traffic.
+The lead comes from long-range wires, so it shrinks as the global traffic share falls: 4.4\% at $g = 0.0003$ and 0.8\% at
+$g = 0.0001$. With no global traffic the best flat design is 0.8\% cheaper, and the best compact designs shrink to two
+bonded dies with no coolant gap. Stacks therefore win when more than about one operation in 10,000 sends data across the
+chip. Between square,
+disc and sphere outlines the spread is below 2\% in eight settings, about the spread between search seeds, and
 3.4\% at ten times the traffic. The torus and the folded
 sheet lose everywhere. A fold shortens no wires, since signals do not cross between folds.
 With the two-phase cap at 50\,W/cm$^2$, the best stack moves to 13 dies in blocks of 3 with four 2\,mm gaps, and still
@@ -436,8 +447,11 @@ independent searches treated as evidence of an error in the model.
 \section{Limitations}\label{sec:limits}
 
 \begin{itemize}
-\item Costs, the job size and the global traffic share ($g = 0.001$) are rough. A recorded traffic trace of the
-workload should replace the estimate.
+\item Costs, the job size and the global traffic share ($g = 0.001$) are rough. The ranking depends on $g$: below
+about $10^{-4}$ flat designs tie or win (Table~\ref{tab:families}). A recorded traffic trace of the workload should
+replace the estimate.
+\item Power delivery (about 14,500\,A at 0.62\,V for the winner), non-recurring engineering, known-good-die testing
+for a 19-die stack, package cost and the two-phase coolant plant are not modeled.
 \item The heat model is one-dimensional, with no flow distribution across or between gaps.
 \item The two-phase capacity (5$\times$ single-phase, capped at 100\,W/cm$^2$) is an assumption, and the winners sit
 on that cap. Lowering it to 50 changes the design but not the ranking.
@@ -450,7 +464,8 @@ than two logic dies are a bet of about five years.
 
 \section{Conclusion}
 
-For a continual-learning workload with local traffic, the cheapest architecture over three years is not a flat wafer but a
+For a continual-learning workload in which more than about one operation in 10,000 sends data across the chip, the
+cheapest architecture over three years is not a flat wafer but a
 compact stack of thin dies, bonded in blocks as large as a coolant gap can cool, at near-threshold voltage with
 memory beside the compute. The exact outline hardly matters; compactness and cooling between blocks do. A language
 model that reads the cost model finds such designs in tens of proposals, and search of every kind finds the model's
