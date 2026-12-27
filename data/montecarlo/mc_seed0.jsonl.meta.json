@@ -1,0 +1,625 @@
+{
+ "version": 1,
+ "seed": 0,
+ "budget": 4000,
+ "climb": 1000,
+ "families": [
+  "flat",
+  "cylinder"
+ ],
+ "code": "ad7e1b91abff9033",
+ "numpy": "2.5.5",
+ "designs": {
+  "winner": {
+   "family": "cylinder",
+   "layers": 19,
+   "block": 7,
+   "t_si_mm": 0.03,
+   "gap_mm": 0.247,
+   "taper": false,
+   "coolant": "two_phase",
+   "v_pitch_um": 50.0,
+   "express_frac": 0.0,
+   "memory": "near",
+   "cim_frac": 0.0,
+   "store": "digital",
+   "voltage": 0.6183
+  },
+  "wafer": {
+   "family": "flat",
+   "layers": 1,
+   "block": 1,
+   "t_si_mm": 0.05,
+   "gap_mm": 0.0,
+   "taper": false,
+   "coolant": "water",
+   "v_pitch_um": 6.0,
+   "express_frac": 0.0,
+   "memory": "near",
+   "cim_frac": 0.0,
+   "store": "digital",
+   "voltage": 0.8
+  },
+  "best_flat": {
+   "family": "flat",
+   "layers": 1,
+   "block": 1,
+   "t_si_mm": 0.2667,
+   "gap_mm": 0.2081,
+   "taper": true,
+   "coolant": "two_phase",
+   "v_pitch_um": 45.2179,
+   "express_frac": 0.5,
+   "memory": "near",
+   "cim_frac": 0.0,
+   "store": "digital",
+   "voltage": 0.6345
+  },
+  "square_stack": {
+   "family": "stack",
+   "layers": 19,
+   "block": 7,
+   "t_si_mm": 0.3761,
+   "gap_mm": 1.3683,
+   "taper": false,
+   "coolant": "two_phase",
+   "v_pitch_um": 50.0,
+   "express_frac": 0.0,
+   "memory": "near",
+   "cim_frac": 0.0,
+   "store": "digital",
+   "voltage": 0.6251
+  },
+  "disc_stack": {
+   "family": "cylinder",
+   "layers": 16,
+   "block": 7,
+   "t_si_mm": 0.3738,
+   "gap_mm": 1.3683,
+   "taper": false,
+   "coolant": "two_phase",
+   "v_pitch_um": 50.0,
+   "express_frac": 0.0,
+   "memory": "near",
+   "cim_frac": 0.0,
+   "store": "digital",
+   "voltage": 0.6251
+  },
+  "sphere": {
+   "family": "sphere",
+   "layers": 19,
+   "block": 7,
+   "t_si_mm": 0.03,
+   "gap_mm": 0.7956,
+   "taper": true,
+   "coolant": "two_phase",
+   "v_pitch_um": 50.0,
+   "express_frac": 0.0,
+   "memory": "near",
+   "cim_frac": 0.0,
+   "store": "digital",
+   "voltage": 0.593
+  }
+ },
+ "constants": [
+  [
+   "ops",
+   [
+    "ops"
+   ],
+   "log",
+   1.5e+16,
+   3e+16,
+   6e+16,
+   false
+  ],
+  [
+   "density0",
+   [
+    "density0_ops_cm2"
+   ],
+   "log",
+   32500000000000.0,
+   65000000000000.0,
+   130000000000000.0,
+   false
+  ],
+  [
+   "mem_bytes",
+   [
+    "mem_bytes"
+   ],
+   "log",
+   500000000.0,
+   1000000000.0,
+   2000000000.0,
+   false
+  ],
+  [
+   "vt",
+   [
+    "vt"
+   ],
+   "tri",
+   0.25,
+   0.3,
+   0.35,
+   false
+  ],
+  [
+   "alpha",
+   [
+    "alpha"
+   ],
+   "tri",
+   1.1,
+   1.3,
+   1.5,
+   false
+  ],
+  [
+   "leak",
+   [
+    "leak_w_cm2"
+   ],
+   "log",
+   0.2,
+   0.4,
+   0.8,
+   false
+  ],
+  [
+   "spare_area",
+   [
+    "spare_area"
+   ],
+   "log",
+   0.025,
+   0.05,
+   0.1,
+   false
+  ],
+  [
+   "e_mac",
+   [
+    "e_mac_pj"
+   ],
+   "logtri",
+   0.36,
+   0.36,
+   0.5,
+   false
+  ],
+  [
+   "e_mac_analog",
+   [
+    "e_mac_analog_pj"
+   ],
+   "logtri",
+   0.1,
+   0.25,
+   0.4,
+   false
+  ],
+  [
+   "e_analog_write",
+   [
+    "e_analog_write_pj"
+   ],
+   "log",
+   0.025,
+   0.05,
+   0.1,
+   false
+  ],
+  [
+   "live_share",
+   [
+    "live_share"
+   ],
+   "uniform",
+   0.3,
+   0.6,
+   0.9,
+   false
+  ],
+  [
+   "analog_density",
+   [
+    "analog_w_mm2"
+   ],
+   "log",
+   14500.0,
+   29000.0,
+   58000.0,
+   false
+  ],
+  [
+   "g",
+   [
+    "global_frac"
+   ],
+   "log",
+   0.0005,
+   0.001,
+   0.002,
+   false
+  ],
+  [
+   "link_rate",
+   [
+    "link_rate_bps"
+   ],
+   "log",
+   2000000000.0,
+   4000000000.0,
+   8000000000.0,
+   false
+  ],
+  [
+   "e_lat",
+   [
+    "e_lat_pj_bit_mm"
+   ],
+   "logtri",
+   0.1,
+   0.16,
+   0.25,
+   false
+  ],
+  [
+   "e_bond",
+   [
+    "e_cross_bond_pj_bit"
+   ],
+   "logtri",
+   0.01,
+   0.05,
+   0.25,
+   false
+  ],
+  [
+   "e_gap",
+   [
+    "e_cross_gap_pj_bit"
+   ],
+   "log",
+   0.125,
+   0.25,
+   0.5,
+   false
+  ],
+  [
+   "e_express",
+   [
+    "e_express_pj_bit_mm"
+   ],
+   "log",
+   0.025,
+   0.05,
+   0.1,
+   false
+  ],
+  [
+   "e_express_end",
+   [
+    "e_express_end_pj_bit"
+   ],
+   "log",
+   0.15,
+   0.3,
+   0.6,
+   false
+  ],
+  [
+   "express_volume",
+   [
+    "express_volume"
+   ],
+   "log",
+   0.4,
+   0.8,
+   1.6,
+   false
+  ],
+  [
+   "gap_pins",
+   [
+    "pin_signals_mm2"
+   ],
+   "log",
+   66.66666666666666,
+   100.0,
+   150.0,
+   false
+  ],
+  [
+   "mem_bytes_per_op",
+   [
+    "mem_bytes_per_op"
+   ],
+   "log",
+   0.015,
+   0.03,
+   0.06,
+   false
+  ],
+  [
+   "e_sram",
+   [
+    "e_mem_pj_byte.near"
+   ],
+   "log",
+   0.5333333333333333,
+   0.8,
+   1.2000000000000002,
+   false
+  ],
+  [
+   "e_dram",
+   [
+    "e_mem_pj_byte.stacked"
+   ],
+   "log",
+   3.733333333333333,
+   5.6,
+   8.399999999999999,
+   false
+  ],
+  [
+   "e_hbm",
+   [
+    "e_mem_pj_byte.offchip"
+   ],
+   "log",
+   12.799999999999999,
+   19.2,
+   28.799999999999997,
+   false
+  ],
+  [
+   "sram_density",
+   [
+    "mem_density_mb_mm2.near"
+   ],
+   "log",
+   0.25,
+   0.5,
+   1.0,
+   false
+  ],
+  [
+   "dram_density",
+   [
+    "mem_density_mb_mm2.stacked"
+   ],
+   "log",
+   13.333333333333332,
+   20.0,
+   30.0,
+   false
+  ],
+  [
+   "k_si",
+   [
+    "k_si"
+   ],
+   "uniform",
+   110.0,
+   150.0,
+   150.0,
+   false
+  ],
+  [
+   "k_stack",
+   [
+    "k_stack"
+   ],
+   "log",
+   15.0,
+   30.0,
+   60.0,
+   false
+  ],
+  [
+   "bond_t",
+   [
+    "bond_t_mm"
+   ],
+   "log",
+   0.0025,
+   0.005,
+   0.01,
+   false
+  ],
+  [
+   "fluid_k",
+   [
+    "coolant.dielectric.k",
+    "coolant.two_phase.k"
+   ],
+   "uniform",
+   0.055,
+   0.065,
+   0.075,
+   false
+  ],
+  [
+   "fluid_mu",
+   [
+    "coolant.dielectric.mu",
+    "coolant.two_phase.mu"
+   ],
+   "log",
+   0.00035,
+   0.0007,
+   0.0014,
+   false
+  ],
+  [
+   "boil_gain",
+   [
+    "coolant.two_phase.boost"
+   ],
+   "log",
+   2.5,
+   5.0,
+   10.0,
+   false
+  ],
+  [
+   "boil_h",
+   [
+    "coolant.two_phase.h"
+   ],
+   "log",
+   10000.0,
+   20000.0,
+   40000.0,
+   false
+  ],
+  [
+   "boil_cap",
+   [
+    "coolant.two_phase.max_w_cm2"
+   ],
+   "log",
+   50.0,
+   100.0,
+   200.0,
+   false
+  ],
+  [
+   "kappa",
+   [
+    "kappa_100um"
+   ],
+   "log",
+   5.5e-11,
+   1.1e-10,
+   1.65e-10,
+   false
+  ],
+  [
+   "cold_plate",
+   [
+    "cold_plate_w_cm2"
+   ],
+   "tri",
+   30.0,
+   50.0,
+   50.0,
+   false
+  ],
+  [
+   "cold_plate_h",
+   [
+    "cold_plate_h"
+   ],
+   "log",
+   10000.0,
+   20000.0,
+   40000.0,
+   false
+  ],
+  [
+   "bond_loss",
+   [
+    "bond_yield.0"
+   ],
+   "log",
+   0.0025,
+   0.005,
+   0.01,
+   true
+  ],
+  [
+   "bond_pitch_term",
+   [
+    "bond_yield.1"
+   ],
+   "log",
+   0.015,
+   0.03,
+   0.06,
+   false
+  ],
+  [
+   "gap_loss",
+   [
+    "gap_yield"
+   ],
+   "log",
+   0.0025,
+   0.005,
+   0.01,
+   true
+  ],
+  [
+   "usd_kwh",
+   [
+    "usd_kwh"
+   ],
+   "log",
+   0.05,
+   0.1,
+   0.2,
+   false
+  ],
+  [
+   "usd_si",
+   [
+    "usd_cm2_si"
+   ],
+   "log",
+   12.5,
+   25.0,
+   50.0,
+   false
+  ],
+  [
+   "usd_bond",
+   [
+    "usd_cm2_bond"
+   ],
+   "log",
+   1.5,
+   3.0,
+   6.0,
+   false
+  ],
+  [
+   "usd_gap",
+   [
+    "usd_cm2_gap"
+   ],
+   "log",
+   2.5,
+   5.0,
+   10.0,
+   false
+  ],
+  [
+   "usd_hbm",
+   [
+    "usd_gb_hbm"
+   ],
+   "log",
+   7.5,
+   15.0,
+   30.0,
+   false
+  ],
+  [
+   "usd_express",
+   [
+    "usd_cm2_express"
+   ],
+   "log",
+   4.0,
+   8.0,
+   16.0,
+   false
+  ]
+ ]
+}

@@ -16,7 +16,7 @@ Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownershi
 \author{Valentyn Yakymenko\\
 Independent researcher, Kyiv, Ukraine\\
 \url{https://github.com/vyakymenko/chip-tco-3d}}
-\date{December 2026, version 2}
+\date{December 2026, version 3}
 
 \begin{document}
 \maketitle
@@ -40,6 +40,9 @@ compact stacks with coolant gaps win under all six parameter settings we tried:
 by 10.7--23.1\% over the best flat design in five, and in the sixth no flat design meets the heat limit. Their lead
 comes from long-range wires and depends on $g$. It falls to 0.8\% at $g = 0.0001$, and with no cross-chip traffic
 the best flat design is 0.8\% cheaper. Stacks win when more than about one operation in 10,000 crosses the chip.
+We then drew all 47 rough constants at random, 10,000 times. When both sides are designed again for each draw, a
+stack wins in 99.6\% of 1,474 draws, by a median of 11.2\%. Our particular winner is fragile, though: its blocks are
+as large as a gap can cool, so it meets the heat limits in only 10.8\% of draws.
 Within compact stacks the outline (square, disc or sphere) changes the cost
 by less than 2\% in every setting we tried except ten times the global traffic. Torus and folded shapes lose everywhere. Analog in-memory compute does not pay at low voltage, and
 dense bonding is not needed when traffic is local. The searchers also found three holes in the simulator, which we
@@ -68,6 +71,8 @@ memory, analog compute, links and voltage all trade against each other (Sections
 two-phase coolant gaps at near-threshold voltage (Sections~\ref{sec:search}--\ref{sec:results}).
 \item A fair per-family comparison under nine parameter settings, which shows that compact stacking matters when
 enough traffic crosses the chip, and that the exact outline does not (Section~\ref{sec:shape}).
+\item A Monte Carlo over all 47 rough constants, which shows that the stack's lead holds when the designs are
+redone for the new constants, while our particular winner has almost no thermal margin (Section~\ref{sec:mc}).
 \item Three simulator holes that the searchers exploited, and a lesson for design loops that use search against a
 model (Section~\ref{sec:holes}).
 \item A full statement of the design space and its variants (Section~\ref{sec:variants}).
@@ -282,7 +287,7 @@ limit.'' This is one run with one seed on the final simulator.
 wafer-scale reference 58.84.}\label{fig:conv}
 \end{figure}
 
-\subsection{The best design}
+\subsection{The best design}\label{sec:best}
 
 The winner (Figure~\ref{fig:winner}) is a stack of 19 round dies, each 30\,\textmu m thick and about 6.6\,cm across,
 bonded in blocks of 7, 7 and 5 dies. Two 0.25\,mm gaps of boiling dielectric coolant sit between the blocks, and
@@ -382,6 +387,71 @@ sheet lose everywhere. A fold shortens no wires, since signals do not cross betw
 With the two-phase cap at 50\,W/cm$^2$, the best stack moves to 13 dies in blocks of 3 with four 2\,mm gaps, and still
 wins.
 
+\subsection{How robust is the win?}\label{sec:mc}
+
+Most constants in Appendix~\ref{app:params} are rough, and Table~\ref{tab:families} moves only a few of them at a
+time. So we drew all 47 constants of the simulator at once, 10,000 times. A constant marked rough or estimated is
+drawn log-uniformly from half to twice its value. A constant with a published range is drawn from a triangular
+distribution over that range, with its mode at our value. A constant taken from one published figure is drawn within
+a factor of 1.5 either way. Three ranges lie on one side of our value, because our value sits at the edge of what is
+published: the cold plate limit (30--50\,W/cm$^2$), the conductivity of silicon (110--150\,W/m/K) and the energy of a
+digital operation (0.36--0.5\,pJ). The draws are therefore harder on cooling than our base case. The global traffic
+share is drawn from 0.0005 to 0.002, since Table~\ref{tab:families} covers lower values. The script
+\texttt{montecarlo.py} lists every range with its reason.
+
+We ask two questions. First, does the design of Table~\ref{tab:winner} survive when the constants move? Second, does
+a stack still win when both sides are designed again for the new constants? For the second question, the first
+1,474 draws also rerun the per-family search of Section~\ref{sec:shape} for flat and disc-stack designs, with 4,000
+evaluations for each. Table~\ref{tab:mc} gives the results.
+
+\begin{table}[t]
+\centering
+\caption{Monte Carlo over all 47 rough constants. Rows give percentages of draws, except the lead, which is in
+percent of the best flat design's cost. Held fixed, the stack is the winner of Table~\ref{tab:winner}.
+$\pm$ is one standard error.}\label{tab:mc}
+\vspace{4pt}
+\small
+\begin{tabular}{lrr}
+\toprule
+ & Designs held fixed & Designed again \\
+ & (10,000 draws) & (1,474 draws) \\
+\midrule
+Stack meets every limit & 10.8 & 100 \\
+Best flat design meets every limit & 98.7 & 100 \\
+Stack is cheaper & 9.6 $\pm$ 0.3 & 99.6 $\pm$ 0.2 \\
+Lead when both meet every limit, median & 8.2 & 11.2 \\
+\quad 5th to 95th percentile & $-3.3$ to 19.4 & 3.0 to 25.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The answer to the first question is no. The winner meets every limit in only 10.8\% of draws. In 80\% of draws an
+interior gap must carry more heat than it can, and in 9\% a face cold plate is too hot. This is the price of its
+design: its seven-die blocks are the largest that a gap can cool at our constants (Section~\ref{sec:best}), so it
+has no thermal margin. The best flat design spreads its heat over one large face and meets every limit in 98.7\% of
+draws. Even the best of our four fixed stacks beats the better of the two fixed flat designs in only 28.7\% of draws.
+Where the winner does meet every limit, it beats the best flat design in 89\% of those draws, by a median of 8.2\%.
+
+The answer to the second question is yes. When both sides are designed again, a stack wins in 99.6\% of draws, by a
+median of 11.2\%. In the six draws where the flat design wins, it wins by 2.5\% or less. The stacks found are
+cautious versions of the winner: a median of 15 dies (quartiles 12 and 20) in blocks of 3 (quartiles 2 and 5), with
+gaps of 0.3 to 1.3\,mm between the quartiles. They use boiling coolant in 64\% of draws and water in 32\%, keep SRAM
+beside the compute in 97.5\% and use the coarsest 50\,\textmu m pitch in 81\%. Smaller blocks need more gaps
+and yield less, but each gap carries less heat.
+
+Once both sides are designed again, four constants explain most of the spread in the lead. The traffic share $g$
+alone explains 35\% of its variance (rank correlation $+0.59$), the energy price 22\% ($+0.45$), and the job size and
+the price of silicon 9\% each ($+0.29$ and $-0.27$). No cooling constant explains more than 2\%: when the design can
+change, cooling sets the shape of the stack, not whether it wins. Holding each draw's two designs fixed and varying
+only $g$, the traffic share at which they break even has a median of $1.4\times10^{-4}$. It is below $10^{-4}$ in
+44\% of draws, below $3\times10^{-4}$ in 77\% and below $10^{-3}$ in 99\%, and in 30\% the stack stays cheaper even
+with no global traffic. So ``about one operation in 10,000'' is a fair median, and one in 3,000 covers most draws.
+
+Each redesign is one search of 4,000 evaluations per family, which can miss the best design. At our constants two
+search seeds differ by up to 1.5\% (Table~\ref{tab:families}), and this noise affects both sides. The lesson is to
+keep the conclusion, not the exact design: a stack wins, but its blocks should leave margin for constants that are
+not known well.
+
 \subsection{Other findings}
 
 \begin{itemize}
@@ -447,14 +517,17 @@ independent searches treated as evidence of an error in the model.
 \section{Limitations}\label{sec:limits}
 
 \begin{itemize}
-\item Costs, the job size and the global traffic share ($g = 0.001$) are rough. The ranking depends on $g$: below
+\item Costs, the job size and the global traffic share ($g = 0.001$) are rough. The Monte Carlo of
+Section~\ref{sec:mc} moves them all at once, but its ranges are our own judgment, and it draws $g$ only from 0.0005 to
+0.002. The ranking depends on $g$: below
 about $10^{-4}$ flat designs tie or win (Table~\ref{tab:families}). A recorded traffic trace of the workload should
 replace the estimate.
 \item Power delivery (about 14,500\,A at 0.62\,V for the winner), non-recurring engineering, known-good-die testing
 for a 19-die stack, package cost and the two-phase coolant plant are not modeled.
 \item The heat model is one-dimensional, with no flow distribution across or between gaps.
 \item The two-phase capacity (5$\times$ single-phase, capped at 100\,W/cm$^2$) is an assumption, and the winners sit
-on that cap. Lowering it to 50 changes the design but not the ranking.
+on that cap. Lowering it to 50 changes the design but not the ranking. The winner has no thermal margin: it fails
+a heat limit in 89\% of the Monte Carlo draws.
 \item Thinning dies to 30\,\textmu m and bonding 19 of them is beyond today's production for logic; stacks of more
 than two logic dies are a bet of about five years.
 \item There is one objective. Yield, energy and silicon trade at fixed prices.
@@ -467,7 +540,9 @@ than two logic dies are a bet of about five years.
 For a continual-learning workload in which more than about one operation in 10,000 sends data across the chip, the
 cheapest architecture over three years is not a flat wafer but a
 compact stack of thin dies, bonded in blocks as large as a coolant gap can cool, at near-threshold voltage with
-memory beside the compute. The exact outline hardly matters; compactness and cooling between blocks do. A language
+memory beside the compute. The exact outline hardly matters; compactness and cooling between blocks do. This holds
+when all rough constants move at once, as long as the design is redone for them; a design sized to the edge of its
+coolant limits, like ours, has little margin. A language
 model that reads the cost model finds such designs in tens of proposals, and search of every kind finds the model's
 errors, which is as useful.
 
@@ -478,7 +553,7 @@ and takes full responsibility for the content.
 
 \section*{Code}
 All equations and constants are given in this paper and its appendix, so the results can be reproduced from the text.
-The simulator, both searches, the tests and every archived design are at
+The simulator, both searches, the Monte Carlo with its summary, the tests and every archived design are at
 \url{https://github.com/vyakymenko/chip-tco-3d}, under the Apache License 2.0.
 
 \begin{thebibliography}{99}\small\raggedright
