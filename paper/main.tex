@@ -16,7 +16,7 @@ Thin-Die Stacks with Two-Phase Coolant Gaps Minimize Three-Year Cost of Ownershi
 \author{Valentyn Yakymenko\\
 Independent researcher, Kyiv, Ukraine\\
 \url{https://github.com/vyakymenko/chip-tco-3d}}
-\date{December 2026, version 3}
+\date{December 2026}
 
 \begin{document}
 \maketitle
@@ -82,8 +82,8 @@ model (Section~\ref{sec:holes}).
 
 \paragraph{Cooling inside a stack.}
 Interlayer cooling with pin-fin cavities between stacked dies was studied at IBM Research Zurich
-\cite{brunschwiler2009}. Its scaling law for heat removal per unit area, which falls with the square of the flow
-length, is the basis of our gap model. IBM also patented a stack with cooling layers between circuit layers and on
+\cite{brunschwiler2009,brunschwiler2012}. Its scaling law for heat removal per unit area, which falls with the
+square of the flow length, is the basis of our gap model. IBM also patented a stack with cooling layers between circuit layers and on
 its outer faces \cite{us8363402}, and a channel between stacked chips in which a refrigerant boils
 \cite{us9875953}. A Microsoft application places a boiling-enhanced microfluidic volume with pin fins between each
 pair of dies \cite{us20230338948}. Microchannels etched into the back of stacked dies were shown by
@@ -205,9 +205,10 @@ rise $\Delta T = 20$\,K,
 q_{\max} = \frac{\rho\, c_p\, \Delta T\, \kappa\, h\, \Delta p}{\mu\, L^2}, \qquad
 \kappa = 1.1\times10^{-10}\,\text{m}^2 \cdot (h/100\,\text{\textmu m})^2,
 \end{equation}
-with $L$ the flow length across a die \cite{brunschwiler2009}. For water at $L = 1$\,cm this gives about
-190\,W/cm$^2$, close to the up to 180\,W/cm$^2$ that \cite{brunschwiler2009} reports; at $L = 10$\,cm it gives only
-1.9. Cooled stacks must therefore be narrow. Two-phase flow multiplies $q_{\max}$ by 5, capped at 100\,W/cm$^2$
+with $L$ the flow length across a die \cite{brunschwiler2012}. For water at $L = 1$\,cm this gives about
+100\,W/cm$^2$. IBM's test stack of three tiers and four pin-fin gaps on 1\,cm$^2$ removed 390\,W at the same pressure
+drop, with a 54.7\,K junction rise \cite{brunschwiler3dic,brunschwiler2012}. That is about 98\,W/cm$^2$ per gap on
+average. At $L = 10$\,cm our model gives only 1.0. Cooled stacks must therefore be narrow. Two-phase flow multiplies $q_{\max}$ by 5, capped at 100\,W/cm$^2$
 (a rough assumption; we test 50 in Section~\ref{sec:shape}). An untapered sphere needs 40\% more, since equal gaps
 starve its large middle discs. The junction rise is conduction through the largest block (stack conductivity
 30\,W/m/K), plus the film between die and coolant (laminar $\text{Nu} = 8.23$, or $h = 2\times10^4$\,W/m$^2$/K for
@@ -560,6 +561,11 @@ The simulator, both searches, the Monte Carlo with its summary, the tests and ev
 \bibitem{brunschwiler2009} T.~Brunschwiler, B.~Michel, H.~Rothuizen, U.~Kloter, B.~Wunderle, H.~Oppermann and
 H.~Reichl. Interlayer cooling potential in vertically integrated packages. \emph{Microsystem Technologies},
 15(1):57--74, 2009.
+\bibitem{brunschwiler3dic} T.~Brunschwiler, S.~Paredes, U.~Drechsler, B.~Michel, W.~Cesar, G.~Toral, Y.~Temiz and
+Y.~Leblebici. Validation of the porous-medium approach to model interlayer-cooled 3D-chip stacks. In \emph{IEEE
+International Conference on 3D System Integration (3DIC)}, 2009. doi:10.1109/3DIC.2009.5306530.
+\bibitem{brunschwiler2012} T.~Brunschwiler. \emph{Interlayer thermal management of high-performance microprocessor
+chip stacks}. Dr.-Ing. thesis, Technische Universit\"at Berlin, 2012.
 \bibitem{sekar2008} D.~Sekar, C.~King, B.~Dang, T.~Spencer, H.~Thacker, P.~Joseph, M.~Bakir and J.~Meindl. A 3D-IC
 technology with integrated microchannel cooling. In \emph{IEEE International Interconnect Technology Conference},
 2008.
@@ -624,9 +630,10 @@ delay and other formulas. \emph{IEEE Journal of Solid-State Circuits}, 25(2):584
 \url{https://semiengineering.com/hbm4-sticks-with-microbumps-postponing-hybrid-bonding/}
 \bibitem{dmatrix} d-Matrix stacks its AI accelerator directly on custom DRAM. Tom's Hardware.
 \url{https://www.tomshardware.com/tech-industry/semiconductors/d-matrix-stacks-its-ai-accelerator-directly-on-custom-dram-for-100-tbs-per-card}
-\bibitem{ucie} D.~Das~Sharma, G.~Pasdast, Z.~Qian and K.~Aygun. Universal Chiplet Interconnect Express (UCIe): an open
-industry standard for innovations with chiplets at package level. \emph{IEEE Transactions on Components, Packaging
-and Manufacturing Technology}, 12(9):1423--1431, 2022.
+\bibitem{synopsys3dio} Addressing AI advanced packaging with 3DIO PHY. Synopsys.
+\url{https://www.synopsys.com/articles/addressing-ai-advanced-packaging-3dio-phy.html}
+\bibitem{muchisim} M.~Orenes-Vera, E.~Tureci, M.~Martonosi and D.~Wentzlaff. MuchiSim: a simulation framework for
+design exploration of multi-chip manycore systems. arXiv:2312.10244, 2023.
 \bibitem{dalorex} M.~Orenes-Vera, E.~Tureci, D.~Wentzlaff and M.~Martonosi. Dalorex: a data-local program execution and
 architecture for memory-bound applications. arXiv:2207.13219, 2022.
 \end{thebibliography}
@@ -648,21 +655,21 @@ Analog operation; write & 0.25; 0.05\,pJ & est. from \cite{legallo2022} \\
 Analog density & 29,000 weights/mm$^2$ & est. from \cite{legallo2022} \\
 Live share of operations & 0.6 & est. \\
 Global traffic share & 0.001 & est. \\
-Lateral wire & 0.16\,pJ/bit/mm & \cite{dalorex} \\
-Bonded crossing; gap crossing & 0.05; 0.25\,pJ/bit & \cite{ucie}; rough \\
+Lateral wire & 0.16\,pJ/bit/mm & est.; 0.15 in \cite{muchisim}, 0.25 in \cite{dalorex} \\
+Bonded crossing; gap crossing & 0.05; 0.25\,pJ/bit & \cite{synopsys3dio}; rough \\
 Express link & 0.05\,pJ/bit/mm + 0.3 per end & rough \\
 Weights fetched per operation & 0.03\,B & batch reuse (est.) \\
-Memory access: SRAM, bonded DRAM, HBM & 0.8, 5.6, 19.2\,pJ/B & \cite{dmatrix,li2026} \\
-Memory density: SRAM (whole chip), DRAM & 0.5, 20\,MB/mm$^2$ & est. from \cite{modha2023,kundu2025}; \cite{dmatrix} \\
+Memory access: SRAM, bonded DRAM, HBM & 0.8, 5.6, 19.2\,pJ/B & est.; est. from \cite{li2026}; \cite{dmatrix} \\
+Memory density: SRAM (whole chip), DRAM & 0.5, 20\,MB/mm$^2$ & est. from \cite{modha2023,kundu2025}; est. from \cite{dmatrix} \\
 Leakage at 0.8\,V & 0.4\,W/cm$^2$ & rough \\
 Bond pitch rule & $0.5\times10^6/p^2$ signals/mm$^2$ & \cite{hb2024} \\
-Gap pins & 100 signals/mm$^2$ & \cite{brunschwiler2009} \\
-Gap permeability at 100\,\textmu m & $1.1\times10^{-10}$\,m$^2$ & \cite{brunschwiler2009} \\
+Gap pins & 100 signals/mm$^2$ & 100\,\textmu m pitch \cite{brunschwiler3dic} \\
+Gap permeability at 100\,\textmu m & $1.1\times10^{-10}$\,m$^2$ & \cite{brunschwiler2012} \\
 Pressure drop; coolant rise & 1\,bar; 20\,K & assumed \\
 Two-phase gain; cap & 5$\times$; 100\,W/cm$^2$ & rough \\
 Cold plate & 50\,W/cm$^2$ & est. from \cite{kundu2025} \\
 Junction rise limit & 55\,K & assumed \\
-Bond yield & $0.995 - 0.03/p$ per face & \cite{semianalysis} (range guessed) \\
+Bond yield & $0.995 - 0.03/p$ per face & assumed, near \cite{semianalysis} \\
 Gap yield & 0.995 & rough \\
 Energy price; life & \$0.10/kWh; 3 years & assumed \\
 Processed die & \$25/cm$^2$ & 5\,nm wafer about \$17k (rough) \\
